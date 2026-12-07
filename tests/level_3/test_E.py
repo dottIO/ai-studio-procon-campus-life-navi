@@ -17,6 +17,26 @@ def test_review_text_validation():
         browser = p.chromium.launch()
         page = browser.new_page()
 
+        # 口コミのAPIを差し替える。
+        # なぜ: アプリのアラートはどれも「口コミ」を含む（「投稿しました」「投稿に失敗しました」「既に投稿済み」）。
+        # 文だけで見ると、チェックがなくても合格してしまうため、
+        # 「アラートが出て、口コミの送信（POST）が行われなかったこと」で判定する。
+        # 一覧の取得（GET）は空にして、「既に投稿済み」のアラートが出ないようにする。
+        # 送信（POST）はサーバーに届けず記録だけするので、データベースは変わらない。
+        posted = []
+
+        def handle_reviews(route):
+            if route.request.method == 'POST':
+                posted.append(route.request.url)
+                route.fulfill(status=200, content_type='application/json',
+                              body='{"success": false, "error": "テスト用のため送信していません"}')
+            else:
+                route.fulfill(status=200, content_type='application/json', body='[]')
+
+        # 採点のコンテナの Playwright 1.40 では、'**/api/reviews**' の形だと口コミの取得が差し替わらなかった。
+        # そのため、URL に '/api/reviews' が含まれるかで選ぶ
+        page.route(lambda url: '/api/reviews' in url, handle_reviews)
+
         try:
             # spot-detail.htmlにアクセス
             page.goto('http://localhost:3001/spot-detail.html?id=1', wait_until='networkidle')
@@ -79,6 +99,12 @@ def test_review_text_validation():
             page.wait_for_timeout(1000)
 
             browser.close()
+
+            # 空白だけの口コミが送信されていたら不合格（送信のあとのアラートは、チェックのアラートではない）
+            if posted:
+                print(f"❌ 不合格: 空白スペースのみの口コミが送信されました（アラート: 「{dialog_message}」）")
+                print("   送信する前に、JavaScriptで口コミ内容をチェックしてください")
+                return False
 
             # アラートが表示されたかチェック
             if dialog_message:
