@@ -13,6 +13,17 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
+# テストはコンテナの中で動くので、/app の下を直接探す。
+# なぜ: 以前は docker exec で探していたが、コンテナの中には docker コマンドがなく、
+# 正しく直してもテストが必ず落ちていた（ローカルでも GitHub Actions でも同じ）。
+APP_DIR = Path('/app')
+
+
+def find_image(photo_filename):
+    """アプリのフォルダの中から、口コミの画像ファイルを探してパスの一覧を返す"""
+    return [str(path) for path in APP_DIR.rglob(photo_filename)]
+
+
 def test_file_deletion():
     """
     口コミ削除時に画像ファイルも削除されるかをチェック
@@ -69,19 +80,10 @@ def test_file_deletion():
         # ステップ2: 画像ファイルが存在するか確認
         print("\n=== ステップ2: 画像ファイルの存在を確認 ===")
 
-        # Dockerコンテナ内の画像ファイルパスを確認
-        # 通常は /app/frontend/uploads/reviews/ などに保存される
-        import subprocess
-        result = subprocess.run(
-            ['docker', 'exec', 'campus-life-navi-app', 'find', '/app', '-name', photo_filename],
-            capture_output=True,
-            text=True,
-            timeout=5
-        )
+        found = find_image(photo_filename)
 
-        if result.returncode == 0 and result.stdout.strip():
-            image_path = result.stdout.strip()
-            print(f"✅ 画像ファイルが存在します: {image_path}")
+        if found:
+            print(f"✅ 画像ファイルが存在します: {found[0]}")
         else:
             print(f"⚠️  画像ファイルが見つかりませんでした: {photo_filename}")
             print("   画像アップロード機能が正しく動作していない可能性があります")
@@ -110,15 +112,10 @@ def test_file_deletion():
         # ステップ4: 画像ファイルが削除されたか確認
         print("\n=== ステップ4: 画像ファイルの削除を確認 ===")
 
-        result = subprocess.run(
-            ['docker', 'exec', 'campus-life-navi-app', 'find', '/app', '-name', photo_filename],
-            capture_output=True,
-            text=True,
-            timeout=5
-        )
+        found = find_image(photo_filename)
 
-        if result.returncode == 0 and result.stdout.strip():
-            print(f"❌ 不合格: 画像ファイルが削除されていません: {result.stdout.strip()}")
+        if found:
+            print(f"❌ 不合格: 画像ファイルが削除されていません: {found[0]}")
             print("   口コミ削除時に関連する画像ファイルも削除してください")
             return False
         else:

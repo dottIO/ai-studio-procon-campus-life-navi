@@ -47,10 +47,10 @@ def find_by_month(self, month):
 
 **ヒント:**
 - 月のバリデーションを追加する必要があります
-- 例: `if not 1 <= int(month) <= 12: raise ValueError('月は1〜12の範囲で指定してください')`
-- event_controller.pyでバリデーションを追加することも検討してください
-
-※raise: エラーを発生させる命令
+- `app/controllers/event_controller.py` の `get_events()` で、月が1〜12の範囲外なら、エラーの応答を返します
+- 例: `return jsonify({'error': '月は1〜12の範囲で指定してください'}), 400`
+- 400 は「リクエストの内容が正しくない」ことを表すステータスコードです
+- event_repository.py でエラーを発生させても、リポジトリの中でエラーが捕まえられて空の一覧になるので、エラーの応答にはなりません
 
 **バグ修正前の画面:**
 

@@ -54,7 +54,11 @@ def test_rating_validation():
             page.wait_for_timeout(500)
 
             # 名前と口コミテキストを入力（星評価は0のまま）
-            page.fill('#reviewerName', 'テストユーザー')
+            # 3/C を直すと、ログイン中は名前の欄に名前が入り、読み取り専用になる。
+            # 読み取り専用の欄に書き込もうとするとエラーになるので、書き込めるときだけ入力する
+            name_input = page.locator('#reviewerName')
+            if name_input.is_editable():
+                name_input.fill('テストユーザー')
             review_text = page.locator('#reviewText')
             review_text.fill('テスト用の口コミです')
 
