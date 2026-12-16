@@ -5,6 +5,13 @@ on:
   pull_request:
     types: [labeled, synchronize]
 
+# 採点の結果をプルリクにコメントするため、書き込みの権限をここで求める。
+# リポジトリの Settings → Actions → General の「Workflow permissions」が読み取りだけのままでも、コメントが付く
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
 jobs:
   # ============================================================================
   # テスト実行 (全レベル・全Issue)
