@@ -48,7 +48,7 @@ function formatDistance(meters) {
 ```
 
 **使用箇所:**
-この関数は `frontend/index.html` の `showNearbySpots` 関数（414-465行目）から呼び出されています。
+この関数は `frontend/index.html` の `showNearbySpots` 関数（416-467行目）から呼び出されています。
 ```javascript
 spots.forEach(spot => {
     // formatDistance関数がundefinedを返す
